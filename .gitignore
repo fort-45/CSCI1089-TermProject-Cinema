@@ -1,0 +1,15 @@
+# Compiled program (Mac)
+main
+main.dSYM/
+
+# Visual Studio build files (Windows)
+*.exe
+*.obj
+*.pdb
+.vs/
+Debug/
+Release/
+x64/
+
+# Mac system file
+.DS_Store
