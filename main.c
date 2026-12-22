@@ -2,28 +2,35 @@
 #include <stdio.h>
 #include <string.h>
 
-#define MAX_MOVIES 20
-#define MAX_TITLE_LENGTH 50
+#define MAX_ITEMS 20       // most lines we read from one file
+#define MAX_NAME_LENGTH 50 // longest movie / cinema / hall name
 #define MAX_LINE 100
+#define DEFAULT_PRICE 5.0  // used until each session has its own price
 
-// Reads titles from movies.txt, one title per line.
-// Returns how many movies were loaded (0 if the file can't be opened).
-int loadMovies(char movies[MAX_MOVIES][MAX_TITLE_LENGTH])
+// Reads a file with one name per line (movies, cinemas, halls) into list.
+// Empty lines are skipped. Returns how many names were loaded (0 if the file can't be opened).
+int loadList(const char filename[], char list[MAX_ITEMS][MAX_NAME_LENGTH])
 {
-    FILE *file = fopen("movies.txt", "r");
+    FILE *file = fopen(filename, "r");
+    char line[MAX_NAME_LENGTH];
     int count = 0;
 
     if (file == NULL)
     {
-        printf("Error: could not open movies.txt.\n");
+        printf("Error: could not open %s.\n", filename);
         return 0;
     }
 
-    while (count < MAX_MOVIES && fgets(movies[count], MAX_TITLE_LENGTH, file) != NULL)
+    while (count < MAX_ITEMS && fgets(line, MAX_NAME_LENGTH, file) != NULL)
     {
         // fgets keeps the '\n' at the end of the line, so cut it off
-        movies[count][strcspn(movies[count], "\n")] = '\0';
-        count++;
+        line[strcspn(line, "\n")] = '\0';
+
+        if (strlen(line) > 0)
+        {
+            strcpy(list[count], line);
+            count++;
+        }
     }
 
     fclose(file);
@@ -31,7 +38,7 @@ int loadMovies(char movies[MAX_MOVIES][MAX_TITLE_LENGTH])
 }
 
 // Prints the banner and the numbered list of movies.
-void printMovieMenu(char movies[MAX_MOVIES][MAX_TITLE_LENGTH], int count)
+void printMovieMenu(char movies[MAX_ITEMS][MAX_NAME_LENGTH], int count)
 {
     printf("==============================================\n");
     printf("            C I N E F U T U R E\n");
@@ -68,26 +75,44 @@ int readChoice(int min, int max)
 }
 
 // Prints the title and column names of the showtimes table for one movie.
+// %-15s means: print the text in a 15-character wide column, lined up on the left.
 void printShowtimesHeader(const char title[])
 {
     printf("\n----------------------- %s -----------------------\n\n", title);
-    printf("       SESSIONS    CINEMA    HALL    FORMAT     PRICE\n");
+    printf("  %-10s %-15s %-12s %-8s %s\n", "SESSIONS", "CINEMA", "HALL", "FORMAT", "PRICE");
+    printf("  ---------------------------------------------------------\n");
+}
+
+// Prints one row for every cinema + hall pair.
+// SESSIONS and FORMAT show "-" until sessions.txt is added.
+void printShowtimesRows(char cinemas[MAX_ITEMS][MAX_NAME_LENGTH], int cinemaCount,
+                        char halls[MAX_ITEMS][MAX_NAME_LENGTH], int hallCount)
+{
+    for (int c = 0; c < cinemaCount; c++)
+    {
+        for (int h = 0; h < hallCount; h++)
+            printf("  %-10s %-15s %-12s %-8s %.2f AZN\n", "-", cinemas[c], halls[h], "-", DEFAULT_PRICE);
+    }
 }
 
 int main(void)
 {
-    char movies[MAX_MOVIES][MAX_TITLE_LENGTH];
-    int count = loadMovies(movies);
+    char movies[MAX_ITEMS][MAX_NAME_LENGTH];
+    char cinemas[MAX_ITEMS][MAX_NAME_LENGTH];
+    char halls[MAX_ITEMS][MAX_NAME_LENGTH];
+    int movieCount = loadList("movies.txt", movies);
+    int cinemaCount = loadList("cinemas.txt", cinemas);
+    int hallCount = loadList("halls.txt", halls);
     int choice;
 
-    if (count == 0)
+    if (movieCount == 0 || cinemaCount == 0 || hallCount == 0)
     {
-        printf("No movies to show. Exiting program.\n");
+        printf("Missing data files. Exiting program.\n");
         return 1;
     }
 
-    printMovieMenu(movies, count);
-    choice = readChoice(0, count);
+    printMovieMenu(movies, movieCount);
+    choice = readChoice(0, movieCount);
 
     if (choice == 0)
     {
@@ -96,5 +121,6 @@ int main(void)
     }
 
     printShowtimesHeader(movies[choice - 1]);
+    printShowtimesRows(cinemas, cinemaCount, halls, hallCount);
     return 0;
 }
