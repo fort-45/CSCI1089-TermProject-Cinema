@@ -2,13 +2,12 @@
 #include <stdio.h>
 #include <string.h>
 
-#define MAX_ITEMS 20       // most lines we read from one file
-#define MAX_NAME_LENGTH 50 // longest movie / cinema / hall name
+#define MAX_ITEMS 20
+#define MAX_NAME_LENGTH 50
 #define MAX_LINE 100
-#define DEFAULT_PRICE 5.0  // used until each session has its own price
+#define DEFAULT_PRICE 5.0
 
-// Reads a file with one name per line (movies, cinemas, halls) into list.
-// Empty lines are skipped. Returns how many names were loaded (0 if the file can't be opened).
+// load names from a file, returns count
 int loadList(const char filename[], char list[MAX_ITEMS][MAX_NAME_LENGTH])
 {
     FILE *file = fopen(filename, "r");
@@ -23,7 +22,7 @@ int loadList(const char filename[], char list[MAX_ITEMS][MAX_NAME_LENGTH])
 
     while (count < MAX_ITEMS && fgets(line, MAX_NAME_LENGTH, file) != NULL)
     {
-        // fgets keeps the '\n' at the end of the line, so cut it off
+        // remove newline
         line[strcspn(line, "\n")] = '\0';
 
         if (strlen(line) > 0)
@@ -37,7 +36,7 @@ int loadList(const char filename[], char list[MAX_ITEMS][MAX_NAME_LENGTH])
     return count;
 }
 
-// Prints the banner and the numbered list of movies.
+// main menu
 void printMovieMenu(char movies[MAX_ITEMS][MAX_NAME_LENGTH], int count)
 {
     printf("==============================================\n");
@@ -50,8 +49,7 @@ void printMovieMenu(char movies[MAX_ITEMS][MAX_NAME_LENGTH], int count)
     printf("----------------------------------------------\n");
 }
 
-// Keeps asking until the user types one whole number from min to max.
-// Letters, extra text ("5abc") and out-of-range numbers are rejected.
+// ask until a valid number is entered
 int readChoice(int min, int max)
 {
     char line[MAX_LINE];
@@ -62,11 +60,10 @@ int readChoice(int min, int max)
     {
         printf("Your choice: ");
 
-        // Read the whole line, so nothing is left behind for the next read
         if (fgets(line, MAX_LINE, stdin) == NULL)
-            return min; // input ended: treat it as Exit
+            return min;
 
-        // sscanf returns 1 only if there is a number and nothing after it
+        // only a number, no letters
         if (sscanf(line, "%d %c", &choice, &extra) == 1 && choice >= min && choice <= max)
             return choice;
 
@@ -74,8 +71,7 @@ int readChoice(int min, int max)
     }
 }
 
-// Prints the title and column names of the showtimes table for one movie.
-// %-15s means: print the text in a 15-character wide column, lined up on the left.
+// table header
 void printShowtimesHeader(const char title[])
 {
     printf("\n----------------------- %s -----------------------\n\n", title);
@@ -83,8 +79,7 @@ void printShowtimesHeader(const char title[])
     printf("  ---------------------------------------------------------\n");
 }
 
-// Prints one row for every cinema + hall pair.
-// SESSIONS and FORMAT show "-" until sessions.txt is added.
+// table rows (sessions will be added later)
 void printShowtimesRows(char cinemas[MAX_ITEMS][MAX_NAME_LENGTH], int cinemaCount,
                         char halls[MAX_ITEMS][MAX_NAME_LENGTH], int hallCount)
 {
